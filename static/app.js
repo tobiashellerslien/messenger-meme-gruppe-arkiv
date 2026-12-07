@@ -1,7 +1,8 @@
 const $ = (s) => document.querySelector(s);
 const PAGE = 60;
 
-const state = { q: "", sender: "", kind: "", year: "", sort: "new" };
+const DEFAULTS = { q: "", sender: "", kind: "", year: "", sort: "new" };
+const state = { ...DEFAULTS };
 let items = [];        // loaded items in order
 let total = 0;
 let loading = false;
@@ -35,24 +36,42 @@ function fillSelect(sel, values, label) {
 }
 
 let debounce;
+
+// Reflect state in the controls and mark everything that differs from default.
+function syncUI() {
+  for (const pill of document.querySelectorAll(".pill")) {
+    const key = pill.dataset.key;
+    pill.querySelector("select").value = state[key];
+    pill.classList.toggle("on", state[key] !== DEFAULTS[key]);
+  }
+  for (const b of $("#kind").children) b.classList.toggle("on", b.dataset.v === state.kind);
+  $("#reset").hidden = Object.keys(DEFAULTS).every((k) => state[k] === DEFAULTS[k]);
+}
+
+function setFilter(changes) {
+  // Always take the search text straight from the input, so a pending
+  // (debounced) edit is never lost when another filter changes.
+  clearTimeout(debounce);
+  if ("q" in changes) $("#q").value = changes.q;
+  Object.assign(state, changes, { q: $("#q").value.trim() });
+  syncUI();
+  reset();
+}
+
 $("#q").addEventListener("input", (e) => {
   clearTimeout(debounce);
-  debounce = setTimeout(() => { state.q = e.target.value.trim(); reset(); }, 180);
+  debounce = setTimeout(() => setFilter({ q: e.target.value.trim() }), 180);
 });
-for (const id of ["sender", "year", "sort"]) {
-  $("#" + id).addEventListener("change", (e) => {
-    state[id] = e.target.value;
-    e.target.classList.toggle("set", id !== "sort" && e.target.value !== "");
-    reset();
-  });
+for (const pill of document.querySelectorAll(".pill")) {
+  const key = pill.dataset.key;
+  pill.querySelector("select").addEventListener("change", (e) => setFilter({ [key]: e.target.value }));
+  pill.querySelector(".x").addEventListener("click", () => setFilter({ [key]: DEFAULTS[key] }));
 }
 $("#kind").addEventListener("click", (e) => {
   const b = e.target.closest("button");
-  if (!b) return;
-  for (const x of $("#kind").children) x.classList.toggle("on", x === b);
-  state.kind = b.dataset.v;
-  reset();
+  if (b) setFilter({ kind: b.dataset.v });
 });
+$("#reset").addEventListener("click", () => setFilter({ ...DEFAULTS }));
 
 /* ---------- Grid (masonry) ---------- */
 
@@ -99,22 +118,37 @@ function place(item, index) {
   cols[min].appendChild(tile);
 }
 
+// Old results stay on screen until the new ones arrive, so the page never
+// collapses (which made the layout jump sideways when the scrollbar toggled).
+let pendingSwap = false;
 function reset() {
   generation++;
   items = [];
   total = 0;
   loading = false;
-  buildColumns();
+  pendingSwap = true;
+  grid.classList.add("stale");
   loadMore();
 }
 
 async function loadMore() {
-  if (loading || (items.length && items.length >= total)) return;
+  if (loading || (!pendingSwap && items.length >= total)) return;
   loading = true;
   const gen = generation;
-  const res = await fetch("/api/memes?" + qs({ ...state, offset: items.length, limit: PAGE }));
-  const data = await res.json();
+  let data;
+  try {
+    const res = await fetch("/api/memes?" + qs({ ...state, offset: items.length, limit: PAGE }));
+    data = await res.json();
+  } catch {
+    if (gen === generation) loading = false;
+    return;
+  }
   if (gen !== generation) return;
+  if (pendingSwap) {
+    pendingSwap = false;
+    buildColumns();
+    grid.classList.remove("stale");
+  }
   total = data.total;
   for (const it of data.items) {
     items.push(it);

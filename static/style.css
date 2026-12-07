@@ -24,6 +24,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; }
+html { overflow-y: scroll; scrollbar-gutter: stable; }
 body {
   background: var(--bg);
   color: var(--text);
@@ -73,13 +74,40 @@ main { max-width: 1400px; margin: 0 auto; padding: 8px 24px 64px; }
 .seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; }
 .seg button { border: 0; background: none; padding: 5px 14px; border-radius: 999px; cursor: pointer; color: var(--muted); }
 .seg button.on { background: var(--text); color: var(--bg); }
-.filters select {
-  appearance: none; cursor: pointer;
+.pill { position: relative; display: inline-flex; min-width: 0; }
+.pill select {
+  appearance: none; cursor: pointer; max-width: 220px; min-width: 0;
   padding: 7px 34px 7px 14px; border: 1px solid var(--line); border-radius: 999px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   background: var(--surface) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'><path d='m6 9 6 6 6-6'/></svg>") no-repeat right 12px center / 14px;
+  transition: background-color .15s, border-color .15s, color .15s;
 }
-.filters select.set { border-color: var(--accent); }
-#count { margin-left: auto; color: var(--muted); font-size: 13px; }
+.pill select:hover { border-color: var(--muted); }
+.pill .x {
+  display: none; place-items: center;
+  position: absolute; right: 5px; top: 50%; translate: 0 -50%;
+  width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--accent); cursor: pointer;
+}
+.pill .x:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.pill .x svg { width: 14px; height: 14px; stroke-width: 2.5; }
+.pill.on select {
+  background-color: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  background-image: none;
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--accent); font-weight: 600;
+}
+.pill.on .x { display: grid; }
+.reset {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 7px 10px; border: 0; border-radius: 999px; background: none;
+  color: var(--muted); font-size: 14px; cursor: pointer;
+}
+.reset:hover { color: var(--text); background: var(--surface); }
+.reset svg { width: 14px; height: 14px; }
+#count { margin-left: auto; color: var(--muted); font-size: 13px; white-space: nowrap; }
+#grid { min-height: 60vh; transition: opacity .15s; }
+#grid.stale { opacity: .5; }
 
 /* Grid */
 #grid { display: flex; gap: 12px; align-items: flex-start; }
@@ -150,10 +178,13 @@ dialog#viewer::backdrop { background: rgba(8, 8, 12, .88); backdrop-filter: blur
   .filters { display: grid; grid-template-columns: 1.5fr .9fr 1fr; gap: 8px; margin: 12px 0 16px; }
   .seg { grid-column: 1 / -1; }
   .seg button { flex: 1; }
-  .filters select {
-    min-width: 0; width: 100%; padding: 7px 24px 7px 12px;
-    background-position: right 8px center; text-overflow: ellipsis; font-size: 14px;
+  .pill select {
+    width: 100%; max-width: none; padding: 7px 24px 7px 12px;
+    background-position: right 8px center; font-size: 14px;
   }
+  .pill.on select { padding-right: 30px; }
+  .pill .x { right: 3px; }
+  .reset { grid-column: 1 / -1; justify-self: end; padding: 2px 6px; font-size: 13px; }
   #count { display: none; }
 }
 

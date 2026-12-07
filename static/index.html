@@ -28,13 +28,23 @@
         <button data-v="gif">GIF</button>
         <button data-v="video">Video</button>
       </div>
-      <select id="sender"><option value="">Alle personer</option></select>
-      <select id="year"><option value="">Alle år</option></select>
-      <select id="sort">
-        <option value="new">Nyeste</option>
-        <option value="old">Eldste</option>
-        <option value="reactions">Populære</option>
-      </select>
+      <div class="pill" data-key="sender">
+        <select id="sender" aria-label="Person"><option value="">Alle personer</option></select>
+        <button class="x" aria-label="Fjern personfilter"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="pill" data-key="year">
+        <select id="year" aria-label="År"><option value="">Alle år</option></select>
+        <button class="x" aria-label="Fjern årsfilter"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="pill" data-key="sort">
+        <select id="sort" aria-label="Sortering">
+          <option value="new">Nyeste</option>
+          <option value="old">Eldste</option>
+          <option value="reactions">Populære</option>
+        </select>
+        <button class="x" aria-label="Tilbake til nyeste"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <button id="reset" class="reset" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Nullstill</button>
       <span id="count"></span>
     </div>
 
