@@ -63,7 +63,7 @@ Kjør deretter `docker compose up -d` på nytt.
 
 ### Kallenavn i statistikken
 
-Statistikken teller hvem det lages memes om ved å lete etter navn i teksten i memene. Fornavn og etternavn som bare én i gruppa har, telles automatisk. Fornavn som flere deler, telles ikke. Navn telles bare med stor forbokstav eller i store bokstaver, slik at vanlige ord ikke blir med. Kallenavn og delte fornavn legger du til selv i `.env`:
+Statistikken teller hvem det lages memes om ved å lete etter navn i teksten i memene. Fornavn og etternavn som bare én i gruppa har, telles automatisk. Et fornavn som flere deler, går til den som var den eneste med det navnet i gruppa da memen ble postet, for eksempel før den andre Daniel ble med. Ellers telles det ikke. Navn telles bare med stor forbokstav eller i store bokstaver, slik at vanlige ord ikke blir med. Kallenavn og delte fornavn legger du til selv i `.env`:
 
 ```sh
 NAME_ALIASES="Ola Nordmann: Olanor, Ola; Kari Hansen: Kari, Kaka"

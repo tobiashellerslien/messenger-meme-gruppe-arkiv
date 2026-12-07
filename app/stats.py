@@ -63,7 +63,18 @@ def _word_re(word: str) -> re.Pattern:
     return re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, forms)) + r")(?!\w)")
 
 
-def mentions_in(text: str, people: list[str], pats: dict[str, list[str]]) -> set[str]:
+def shared_names(people: list[str], aliases: dict[str, list[str]]) -> dict[str, list[str]]:
+    """First names shared by several people (and not claimed by an alias) -> those people."""
+    owners: dict[str, list[str]] = defaultdict(list)
+    for p in people:
+        owners[p.split()[0]].append(p)
+    claimed = {_fold(a).lower() for words in aliases.values() for a in words}
+    return {n: ps for n, ps in owners.items() if len(ps) > 1 and _fold(n).lower() not in claimed}
+
+
+def mentions_in(text: str, people: list[str], pats: dict[str, list[str]],
+                shared: dict[str, list[str]] | None = None,
+                first_seen: dict[str, int] | None = None, ts: int = 0) -> set[str]:
     text = _fold(text)
     found = set()
     # Full names first, then remove them so "Tobias Time" doesn't also hit an alias "Tobias".
@@ -75,6 +86,12 @@ def mentions_in(text: str, people: list[str], pats: dict[str, list[str]]) -> set
     for p, words in pats.items():
         if p not in found and any(_word_re(w).search(text) for w in words):
             found.add(p)
+    # A shared first name belongs to whoever was the only one with that name
+    # in the group at the time (e.g. before the second "Daniel" joined).
+    for name, owners in (shared or {}).items():
+        present = [p for p in owners if (first_seen or {}).get(p, 0) <= ts]
+        if len(present) == 1 and present[0] not in found and _word_re(name).search(text):
+            found.add(present[0])
     return found
 
 
@@ -94,6 +111,15 @@ def compute() -> dict:
     short = short_names(people)
     aliases = parse_aliases(os.environ.get("NAME_ALIASES", ""))
     pats = name_patterns(people, aliases)
+    shared = shared_names(people, aliases)
+    # When each person first showed up (sent a meme or reacted to one).
+    first_seen: dict[str, int] = {}
+    for r in rows:
+        ts = r["timestamp_ms"]
+        first_seen.setdefault(r["sender"], ts)
+        for rx in json.loads(r["reactions"]):
+            if rx.get("actor"):
+                first_seen.setdefault(rx["actor"], ts)
 
     received = Counter()
     fans: dict[str, Counter] = defaultdict(Counter)
@@ -120,7 +146,7 @@ def compute() -> dict:
             if actor:
                 if actor != s:
                     fans[s][actor] += 1
-        for p in mentions_in(r["ocr_text"] or "", people, pats):
+        for p in mentions_in(r["ocr_text"] or "", people, pats, shared, first_seen, r["timestamp_ms"]):
             mentioned[p] += 1
             about[s][p] += 1
 
