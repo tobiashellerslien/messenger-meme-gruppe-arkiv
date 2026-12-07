@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bedememes-arkiv</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚜</text></svg>">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1><a href="/">Bedememes-arkiv</a></h1>
+    <button id="upload-btn" class="icon-btn" title="Last opp eksport (.zip)" aria-label="Last opp eksport">
+      <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+    </button>
+    <input id="file-input" type="file" accept=".zip,application/zip" hidden>
+  </header>
+
+  <main>
+    <div class="search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Søk etter tekst i memes" autocomplete="off" autofocus>
+    </div>
+
+    <div class="filters">
+      <div class="seg" id="kind">
+        <button data-v="" class="on">Alle</button>
+        <button data-v="image">Bilder</button>
+        <button data-v="gif">GIF</button>
+        <button data-v="video">Video</button>
+      </div>
+      <select id="sender"><option value="">Alle personer</option></select>
+      <select id="year"><option value="">Alle år</option></select>
+      <select id="sort">
+        <option value="new">Nyeste først</option>
+        <option value="old">Eldste først</option>
+        <option value="reactions">Flest reaksjoner</option>
+      </select>
+      <span id="count"></span>
+    </div>
+
+    <div id="grid"></div>
+    <div id="empty" hidden>Ingen memes her.</div>
+    <div id="sentinel"></div>
+  </main>
+
+  <dialog id="viewer">
+    <div class="viewer">
+      <div class="stage" id="stage"></div>
+      <aside class="info">
+        <div class="who">
+          <div id="v-sender"></div>
+          <div id="v-date"></div>
+        </div>
+        <div id="v-reactions" class="reactions"></div>
+        <div id="v-text" class="ocr"></div>
+        <div class="actions">
+          <a id="v-download" class="btn" download>
+            <svg viewBox="0 0 24 24"><path d="M12 4v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>Last ned</a>
+          <button id="v-share" class="btn">
+            <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>Del</button>
+          <button id="v-copy" class="btn">
+            <svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Kopier</button>
+        </div>
+      </aside>
+      <button class="icon-btn close" id="v-close" aria-label="Lukk">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <button class="icon-btn nav prev" id="v-prev" aria-label="Forrige">
+        <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+      <button class="icon-btn nav next" id="v-next" aria-label="Neste">
+        <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+  </dialog>
+
+  <div id="toast" hidden>
+    <div id="toast-msg"></div>
+    <div class="bar" hidden><i></i></div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

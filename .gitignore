@@ -1,0 +1,10 @@
+# Messenger-data skal aldri i git
+bedememes_*/
+your_facebook_activity/
+data/
+*.zip
+*.json.bak
+
+__pycache__/
+*.pyc
+.venv/

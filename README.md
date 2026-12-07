@@ -1,0 +1,59 @@
+# Bedememes-arkiv
+
+Et enkelt, søkbart arkiv for memes fra en Messenger-gruppechat. Last opp Metas zip-eksport av chatten, så blir alle bilder, GIF-er og videoer importert og tekst i dem OCR-skannet (norsk + engelsk), slik at du kan søke i dem.
+
+- Søk i tekst i bilder, GIF-er og videoer (OCR med Tesseract)
+- Filtrer på person, type og år, og sorter på dato eller reaksjoner
+- Klikk på en meme for å se avsender, dato, reaksjoner og tekst, og for å laste ned, dele eller kopiere den
+- Last opp ny eksport fra knappen øverst til høyre. Bare nye memes legges til, og reaksjoner på eksisterende memes oppdateres.
+
+Ingen chat-data ligger i dette repoet. Alt lastes opp i den kjørende appen og lagres i `./data` på serveren.
+
+## Kom i gang
+
+Krever Docker med Compose-pluginen på serveren.
+
+```sh
+git clone https://github.com/tobiashellerslien/bedememes-arkiv.git
+cd bedememes-arkiv
+docker compose up -d --build
+```
+
+Åpne `http://<serverens-ip>:8080` i nettleseren.
+
+### Oppdatere appen
+
+```sh
+git pull && docker compose up -d --build
+```
+
+Data i `./data` beholdes.
+
+## Eksportere fra Messenger
+
+1. Gå til Facebook → Innstillinger → *Din informasjon* → *Last ned informasjonen din*.
+2. Velg bare **Meldinger**, format **JSON** og **høy** mediekvalitet.
+3. Last ned zip-filen og last den opp i appen.
+
+Appen finner `message_*.json` i zip-en uansett mappestruktur. Hvis eksporten inneholder flere chatter, brukes den med «bedememes» i navnet (se `THREAD_MATCH`). Bare meldinger med bilde, GIF eller video lagres. Zip-filen slettes etter import.
+
+## Innstillinger
+
+Sett dem i `docker-compose.yml` under `environment:`, eller i en `.env`-fil for `PORT`.
+
+| Variabel       | Standard    | Beskrivelse                                              |
+|----------------|-------------|----------------------------------------------------------|
+| `PORT`         | `8080`      | Port på serveren                                         |
+| `THREAD_MATCH` | `bedememes` | Hvilken chat som importeres hvis zip-en har flere        |
+| `OCR_WORKERS`  | maks 4      | Antall parallelle OCR-jobber                             |
+| `OCR_LANG`     | `nor+eng`   | Tesseract-språk                                          |
+
+## Merk
+
+- Første import av noen hundre memes tar 10–20 minutter. Memes dukker opp etter hvert som de er skannet. Hvis containeren restartes, fortsetter skanningen.
+- Over vanlig `http://` på LAN tillater ikke nettleseren å kopiere bilder til utklippstavlen eller dele dem som filer. Da kopierer *Del* og *Kopier* en lenke til memen i stedet. Over HTTPS, for eksempel bak en reverse proxy, kopieres og deles selve bildet.
+- Appen har ingen innlogging og er ment for et lukket LAN.
+
+## Backup
+
+Alt ligger i `./data` (`memes.db`, `media/` og `thumbs/`). Kopier mappen.

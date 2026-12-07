@@ -1,0 +1,151 @@
+import json
+import os
+import logging
+import uuid
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import db, importer
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+SORTS = {
+    "new": "timestamp_ms DESC, id DESC",
+    "old": "timestamp_ms ASC, id ASC",
+    "reactions": "reaction_count DESC, timestamp_ms DESC",
+}
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    db.init()
+    importer.clean_tmp()
+    # Finish any processing interrupted by a restart.
+    if importer.try_start():
+        importer.start_thread(importer.resume_pending)
+    yield
+    # OCR worker threads would otherwise block shutdown. Unfinished memes keep
+    # ocr_done=0 and are picked up again on next start.
+    os._exit(0)
+
+
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None)
+
+
+def _conn():
+    conn = db.connect()
+    conn.create_function("plower", 1, lambda s: (s or "").lower(), deterministic=True)
+    return conn
+
+
+def _item(r, full=False) -> dict:
+    d = {
+        "id": r["id"],
+        "kind": r["kind"],
+        "thumb": f"/thumbs/{Path(r['media_key']).stem}.webp",
+        "w": r["width"] or 1,
+        "h": r["height"] or 1,
+    }
+    if full:
+        d.update(
+            url=f"/media/{r['media_key']}",
+            filename=r["media_key"],
+            sender=r["sender"],
+            timestamp=r["timestamp_ms"],
+            reactions=json.loads(r["reactions"]),
+            text=r["ocr_text"],
+            duration=r["duration"],
+        )
+    return d
+
+
+@app.get("/api/memes")
+def list_memes(
+    q: str = "",
+    sender: str = "",
+    kind: str = "",
+    year: int | None = None,
+    sort: str = "new",
+    offset: int = Query(0, ge=0),
+    limit: int = Query(60, ge=1, le=200),
+):
+    where, args = ["ocr_done > 0"], []
+    for tok in q.lower().split():
+        where.append("plower(ocr_text) LIKE ?")
+        args.append(f"%{tok}%")
+    if sender:
+        where.append("sender = ?")
+        args.append(sender)
+    if kind:
+        where.append("kind = ?")
+        args.append(kind)
+    if year:
+        where.append("year = ?")
+        args.append(year)
+    w = " AND ".join(where)
+    order = SORTS.get(sort, SORTS["new"])
+    with _conn() as conn:
+        total = conn.execute(f"SELECT COUNT(*) FROM memes WHERE {w}", args).fetchone()[0]
+        rows = conn.execute(
+            f"SELECT * FROM memes WHERE {w} ORDER BY {order} LIMIT ? OFFSET ?", [*args, limit, offset]
+        ).fetchall()
+    return {"total": total, "items": [_item(r) for r in rows]}
+
+
+@app.get("/api/memes/{meme_id}")
+def get_meme(meme_id: int):
+    with _conn() as conn:
+        r = conn.execute("SELECT * FROM memes WHERE id = ?", (meme_id,)).fetchone()
+    if not r:
+        raise HTTPException(404)
+    return _item(r, full=True)
+
+
+@app.get("/api/meta")
+def meta():
+    with _conn() as conn:
+        senders = [r[0] for r in conn.execute(
+            "SELECT sender FROM memes WHERE ocr_done > 0 GROUP BY sender ORDER BY COUNT(*) DESC")]
+        years = [r[0] for r in conn.execute(
+            "SELECT DISTINCT year FROM memes WHERE ocr_done > 0 ORDER BY year DESC")]
+    return {"senders": senders, "years": years}
+
+
+@app.get("/api/status")
+def get_status():
+    return importer.status
+
+
+@app.post("/api/upload", status_code=202)
+async def upload(request: Request):
+    if not importer.try_start():
+        raise HTTPException(409, "En import pågår allerede.")
+    path = db.TMP_DIR / f"upload-{uuid.uuid4().hex}.zip"
+    try:
+        importer.set_status(state="uploading")
+        with open(path, "wb") as f:
+            async for chunk in request.stream():
+                f.write(chunk)
+    except BaseException:
+        path.unlink(missing_ok=True)
+        importer.set_status(state="error", message="Opplastingen ble avbrutt.")
+        importer._lock.release()
+        raise
+    importer.start_thread(importer.run_import, path)
+    return {"ok": True}
+
+
+app.mount("/media", StaticFiles(directory=db.MEDIA_DIR, check_dir=False), name="media")
+app.mount("/thumbs", StaticFiles(directory=db.THUMB_DIR, check_dir=False), name="thumbs")
+
+
+@app.get("/")
+def index():
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+app.mount("/", StaticFiles(directory=STATIC_DIR), name="static")
