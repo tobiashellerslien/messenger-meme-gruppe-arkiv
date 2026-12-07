@@ -60,10 +60,9 @@ function kpis(d) {
 }
 
 function podium(d) {
-  const medals = ["🥇", "🥈", "🥉"];
-  return `<div class="podium">${d.top.map((m, i) => `
+  return `<div class="podium">${d.top.map((m) => `
     <a class="pod" href="/?m=${m.id}">
-      <div class="pod-img"><img src="${m.thumb}" alt="" loading="lazy"><span class="medal">${medals[i]}</span></div>
+      <div class="pod-img"><img src="${m.thumb}" alt="" loading="lazy"></div>
       <div class="pod-info">
         <b>${esc(short[m.sender] ?? m.sender)}</b>
         <span>${dateFmt.format(new Date(m.timestamp))}</span>
