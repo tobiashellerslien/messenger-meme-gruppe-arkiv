@@ -144,8 +144,7 @@ dialog#viewer::backdrop { background: rgba(8, 8, 12, .88); backdrop-filter: blur
   .viewer { flex-direction: column; overflow-y: auto; }
   .stage { padding: 64px 8px 12px; flex: none; height: 62dvh; }
   .info { width: 100%; padding: 20px 16px 28px; flex: 1; }
-  .nav { top: 30dvh; }
-  .next { right: 16px; }
+  .nav { display: none; } /* swipe instead */
   .actions { grid-template-columns: repeat(3, 1fr); }
   .btn { padding: 10px 6px; white-space: nowrap; font-size: 14px; }
   .filters { display: grid; grid-template-columns: 1.5fr .9fr 1fr; gap: 8px; margin: 12px 0 16px; }
