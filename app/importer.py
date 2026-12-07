@@ -16,8 +16,8 @@ from . import db, media
 
 log = logging.getLogger("importer")
 
-THREAD_MATCH = os.environ.get("THREAD_MATCH", "bedememes").lower()
-OCR_WORKERS = int(os.environ.get("OCR_WORKERS", min(4, os.cpu_count() or 1)))
+THREAD_MATCH = os.environ.get("THREAD_MATCH", "").strip().lower()
+OCR_WORKERS = int(os.environ.get("OCR_WORKERS") or min(4, os.cpu_count() or 1))
 TZ = ZoneInfo(os.environ.get("TZ", "Europe/Oslo"))
 
 MEDIA_KEYS = {"photos": "image", "gifs": "gif", "videos": "video"}
@@ -61,8 +61,13 @@ def _pick_threads(zf: zipfile.ZipFile) -> dict[str, list[str]]:
             title = fix_text(json.loads(zf.read(files[0])).get("title", ""))
         except Exception:
             pass
-        if THREAD_MATCH in posixpath.basename(d).lower() or THREAD_MATCH in title.lower():
+        if THREAD_MATCH and (THREAD_MATCH in posixpath.basename(d).lower() or THREAD_MATCH in title.lower()):
             picked[d] = files
+    if not picked:
+        raise ValueError(
+            "Zip-filen inneholder flere chatter. Zip bare mappa til gruppechatten"
+            + (f" (ingen matchet «{THREAD_MATCH}»)." if THREAD_MATCH else ", eller sett THREAD_MATCH.")
+        )
     return picked
 
 

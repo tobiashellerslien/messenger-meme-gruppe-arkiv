@@ -9,7 +9,7 @@ from pathlib import Path
 import pytesseract
 from PIL import Image, ImageOps
 
-OCR_LANG = os.environ.get("OCR_LANG", "nor+eng")
+OCR_LANG = os.environ.get("OCR_LANG") or "nor+eng"
 THUMB_WIDTH = 480
 MIN_CONF = 60
 

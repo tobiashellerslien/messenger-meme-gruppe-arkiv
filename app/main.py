@@ -1,3 +1,4 @@
+import html
 import json
 import os
 import logging
@@ -6,13 +7,14 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import db, importer
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+APP_TITLE = os.environ.get("APP_TITLE", "").strip() or "Meme-arkiv"
 SORTS = {
     "new": "timestamp_ms DESC, id DESC",
     "old": "timestamp_ms ASC, id ASC",
@@ -156,9 +158,13 @@ app.mount("/media", StaticFiles(directory=db.MEDIA_DIR, check_dir=False), name="
 app.mount("/thumbs", StaticFiles(directory=db.THUMB_DIR, check_dir=False), name="thumbs")
 
 
+INDEX_HTML = (STATIC_DIR / "index.html").read_text().replace("{{APP_TITLE}}", html.escape(APP_TITLE))
+
+
 @app.get("/")
+@app.get("/index.html")
 def index():
-    return FileResponse(STATIC_DIR / "index.html")
+    return HTMLResponse(INDEX_HTML)
 
 
 app.mount("/", StaticFiles(directory=STATIC_DIR), name="static")

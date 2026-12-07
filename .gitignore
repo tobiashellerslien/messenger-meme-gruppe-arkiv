@@ -1,5 +1,7 @@
 # Messenger-data skal aldri i git
-bedememes_*/
+*_[0-9][0-9][0-9][0-9]*/
+message_*.json
+.env
 your_facebook_activity/
 data/
 *.zip

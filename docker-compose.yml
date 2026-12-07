@@ -1,12 +1,14 @@
 services:
-  bedememes:
+  meme-arkiv:
     build: .
-    container_name: bedememes-arkiv
+    container_name: meme-arkiv
     ports:
       - "${PORT:-8080}:8000"
     volumes:
       - ./data:/data
+    environment:
+      APP_TITLE: ${APP_TITLE:-Meme-arkiv}
+      THREAD_MATCH: ${THREAD_MATCH:-}
+      OCR_WORKERS: ${OCR_WORKERS:-}
+      OCR_LANG: ${OCR_LANG:-}
     restart: unless-stopped
-    # environment:
-    #   THREAD_MATCH: bedememes
-    #   OCR_WORKERS: 4
