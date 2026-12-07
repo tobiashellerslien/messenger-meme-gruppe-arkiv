@@ -79,7 +79,7 @@ function setFilter(changes) {
 
 $("#q").addEventListener("input", (e) => {
   clearTimeout(debounce);
-  debounce = setTimeout(() => setFilter({ q: e.target.value.trim() }), 180);
+  debounce = setTimeout(() => setFilter({}), 180);
 });
 for (const pill of document.querySelectorAll(".pill")) {
   const key = pill.dataset.key;
