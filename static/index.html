@@ -10,9 +10,13 @@
 <body>
   <header class="top">
     <h1><a href="/">{{APP_TITLE}}</a></h1>
-    <button id="upload-btn" class="icon-btn" title="Last opp eksport (.zip)" aria-label="Last opp eksport">
+    <div class="top-actions">
+      <a href="/statistikk" class="text-btn" title="Statistikk">
+        <svg viewBox="0 0 24 24"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/></svg><span>Statistikk</span></a>
+      <button id="upload-btn" class="icon-btn" title="Last opp eksport (.zip)" aria-label="Last opp eksport">
       <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-    </button>
+      </button>
+    </div>
   </header>
 
   <main>

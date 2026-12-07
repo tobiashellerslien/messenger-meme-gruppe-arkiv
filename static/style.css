@@ -45,6 +45,15 @@ button, select, input { font: inherit; color: inherit; }
 .top h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
 .top h1 a { color: inherit; text-decoration: none; }
 
+.top-actions { display: flex; align-items: center; gap: 8px; }
+.text-btn {
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 14px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  color: var(--text); text-decoration: none; font-weight: 550; font-size: 14px;
+  transition: border-color .15s;
+}
+.text-btn:hover { border-color: var(--muted); }
+.text-btn svg { width: 18px; height: 18px; color: var(--accent); }
 .icon-btn {
   display: grid; place-items: center;
   width: 40px; height: 40px; padding: 0;

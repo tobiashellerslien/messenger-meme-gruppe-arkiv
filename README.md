@@ -5,6 +5,7 @@ Et enkelt, søkbart arkiv for memes fra en Messenger-gruppechat, for eksempel ve
 - Søk i tekst i bilder, GIF-er og videoer (OCR med Tesseract)
 - Filtrer på person, type og år, og sorter på dato eller reaksjoner
 - Klikk på en meme for å se avsender, dato, reaksjoner og tekst, og for å laste ned eller åpne originalfilen
+- Statistikkside med topplister, aktivitet over tid, hvem det lages memes om og mer
 - Last opp ny eksport fra knappen øverst til høyre. Bare nye memes legges til, og reaksjoner på eksisterende memes oppdateres.
 
 Ingen chat-data ligger i dette repoet. Alt lastes opp i den kjørende appen og lagres i `./data` på serveren.
@@ -56,8 +57,19 @@ Kjør deretter `docker compose up -d` på nytt.
 | `APP_TITLE`    | `Meme-arkiv` | Tittel øverst på siden og i fanen                                 |
 | `PORT`         | `8080`       | Port på serveren                                                  |
 | `THREAD_MATCH` | (tom)        | Del av chatnavnet som skal importeres, hvis zip-en har flere chatter |
+| `NAME_ALIASES` | (tom)        | Kallenavn for statistikken, se under                              |
 | `OCR_WORKERS`  | maks 4       | Antall parallelle OCR-jobber                                      |
 | `OCR_LANG`     | `nor+eng`    | Tesseract-språk                                                   |
+
+### Kallenavn i statistikken
+
+Statistikken teller hvem det lages memes om ved å lete etter navn i teksten i memene. Fornavn og etternavn som bare én i gruppa har, telles automatisk. Fornavn som flere deler, telles ikke. Navn telles bare med stor forbokstav eller i store bokstaver, slik at vanlige ord ikke blir med. Kallenavn og delte fornavn legger du til selv i `.env`:
+
+```sh
+NAME_ALIASES="Ola Nordmann: Olanor, Ola; Kari Hansen: Kari, Kaka"
+```
+
+Bruk fullt navn slik det står i Messenger, kolon, og kallenavnene skilt med komma. Personene skilles med semikolon.
 
 ## Merk
 

@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import db, importer
+from . import db, importer, stats
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
@@ -158,13 +158,29 @@ app.mount("/media", StaticFiles(directory=db.MEDIA_DIR, check_dir=False), name="
 app.mount("/thumbs", StaticFiles(directory=db.THUMB_DIR, check_dir=False), name="thumbs")
 
 
-INDEX_HTML = (STATIC_DIR / "index.html").read_text().replace("{{APP_TITLE}}", html.escape(APP_TITLE))
+def _page(name: str) -> str:
+    return (STATIC_DIR / name).read_text().replace("{{APP_TITLE}}", html.escape(APP_TITLE))
+
+
+INDEX_HTML = _page("index.html")
+STATS_HTML = _page("stats.html")
+
+
+@app.get("/api/stats")
+def get_stats():
+    return stats.compute()
 
 
 @app.get("/")
 @app.get("/index.html")
 def index():
     return HTMLResponse(INDEX_HTML)
+
+
+@app.get("/statistikk")
+@app.get("/stats.html")
+def stats_page():
+    return HTMLResponse(STATS_HTML)
 
 
 app.mount("/", StaticFiles(directory=STATIC_DIR), name="static")
