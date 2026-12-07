@@ -4,7 +4,7 @@ Et enkelt, søkbart arkiv for memes fra en Messenger-gruppechat, for eksempel ve
 
 - Søk i tekst i bilder, GIF-er og videoer (OCR med Tesseract)
 - Filtrer på person, type og år, og sorter på dato eller reaksjoner
-- Klikk på en meme for å se avsender, dato, reaksjoner og tekst, og for å laste ned, dele eller kopiere den
+- Klikk på en meme for å se avsender, dato, reaksjoner og tekst, og for å laste ned eller åpne originalfilen
 - Last opp ny eksport fra knappen øverst til høyre. Bare nye memes legges til, og reaksjoner på eksisterende memes oppdateres.
 
 Ingen chat-data ligger i dette repoet. Alt lastes opp i den kjørende appen og lagres i `./data` på serveren.
@@ -62,7 +62,6 @@ Kjør deretter `docker compose up -d` på nytt.
 ## Merk
 
 - Første import av noen hundre memes tar 10–20 minutter. Memes dukker opp etter hvert som de er skannet. Hvis containeren restartes, fortsetter skanningen.
-- Over vanlig `http://` på LAN tillater ikke nettleseren å kopiere bilder til utklippstavlen eller dele dem som filer. Da kopierer *Del* og *Kopier* en lenke til memen i stedet. Over HTTPS, for eksempel bak en reverse proxy, kopieres og deles selve bildet.
 - Appen har ingen innlogging og er ment for et lukket LAN.
 
 ## Backup

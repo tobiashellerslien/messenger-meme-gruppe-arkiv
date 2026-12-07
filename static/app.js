@@ -153,7 +153,12 @@ async function openViewer(index, id) {
   current = index;
   const memeId = id ?? items[index]?.id;
   if (memeId == null) return;
-  const m = await (await fetch(`/api/memes/${memeId}`)).json();
+  const res = await fetch(`/api/memes/${memeId}`);
+  if (!res.ok) {
+    history.replaceState(null, "", location.pathname);
+    return toast("Fant ikke memen", 3000);
+  }
+  const m = await res.json();
   currentMeme = m;
 
   const stage = $("#stage");
@@ -191,6 +196,7 @@ async function openViewer(index, id) {
   const dl = $("#v-download");
   dl.href = m.url;
   dl.download = m.filename;
+  $("#v-open").href = m.url;
 
   $("#v-prev").hidden = current <= 0;
   $("#v-next").hidden = current < 0 || current >= total - 1;
@@ -235,69 +241,6 @@ $("#stage").addEventListener("touchend", (e) => {
   if (Math.abs(dx) > 60) step(dx < 0 ? 1 : -1);
   touchX = null;
 });
-
-/* ---------- Share / copy ---------- */
-
-const memeLink = (m) => `${location.origin}/?m=${m.id}`;
-
-async function fetchFile(m) {
-  const blob = await (await fetch(m.url)).blob();
-  return new File([blob], m.filename, { type: blob.type });
-}
-
-$("#v-share").onclick = async () => {
-  const m = currentMeme;
-  try {
-    if (navigator.canShare) {
-      const file = await fetchFile(m);
-      if (navigator.canShare({ files: [file] })) return await navigator.share({ files: [file] });
-    }
-    if (navigator.share) return await navigator.share({ url: memeLink(m) });
-  } catch (e) {
-    if (e.name === "AbortError") return;
-  }
-  copyText(memeLink(m)) ? toast("Lenke kopiert", 2000) : toast("Kunne ikke dele", 2000);
-};
-
-$("#v-copy").onclick = async () => {
-  const m = currentMeme;
-  if (m.kind === "image" && navigator.clipboard?.write && window.ClipboardItem) {
-    try {
-      const png = new Promise(async (resolve, reject) => {
-        const img = new Image();
-        img.onload = () => {
-          const c = document.createElement("canvas");
-          c.width = img.naturalWidth;
-          c.height = img.naturalHeight;
-          c.getContext("2d").drawImage(img, 0, 0);
-          c.toBlob(resolve, "image/png");
-        };
-        img.onerror = reject;
-        img.src = m.url;
-      });
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
-      return toast("Bilde kopiert", 2000);
-    } catch { /* fall back to link */ }
-  }
-  copyText(memeLink(m)) ? toast("Lenke kopiert", 2000) : toast("Kunne ikke kopiere", 2000);
-};
-
-function copyText(text) {
-  if (navigator.clipboard?.writeText && window.isSecureContext) {
-    navigator.clipboard.writeText(text);
-    return true;
-  }
-  const ta = document.createElement("textarea");
-  ta.value = text;
-  ta.style.position = "fixed";
-  ta.style.opacity = "0";
-  (viewer.open ? viewer : document.body).appendChild(ta);
-  ta.select();
-  let ok = false;
-  try { ok = document.execCommand("copy"); } catch {}
-  ta.remove();
-  return ok;
-}
 
 /* ---------- Toast ---------- */
 
