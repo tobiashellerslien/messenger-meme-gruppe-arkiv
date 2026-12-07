@@ -95,6 +95,45 @@ def mentions_in(text: str, people: list[str], pats: dict[str, list[str]],
     return found
 
 
+# ---------- Mention index (shared by stats and the archive's "Om" filter) ----------
+
+_cache: dict = {"key": None, "value": {}}
+
+
+def mention_index() -> dict[int, set[str]]:
+    """meme id -> people named in its text. Cached until the data or aliases change."""
+    with db.connect() as conn:
+        key = tuple(conn.execute(
+            "SELECT COUNT(*), MAX(id), SUM(ocr_done), SUM(LENGTH(reactions)) FROM memes WHERE ocr_done > 0"
+        ).fetchone()) + (os.environ.get("NAME_ALIASES", ""),)
+        if _cache["key"] == key:
+            return _cache["value"]
+        rows = conn.execute(
+            "SELECT id, sender, timestamp_ms, reactions, ocr_text FROM memes WHERE ocr_done > 0 ORDER BY timestamp_ms"
+        ).fetchall()
+    people = [p for p, _ in Counter(r["sender"] for r in rows).most_common()]
+    aliases = parse_aliases(os.environ.get("NAME_ALIASES", ""))
+    pats = name_patterns(people, aliases)
+    shared = shared_names(people, aliases)
+    # When each person first showed up (sent a meme or reacted to one).
+    first_seen: dict[str, int] = {}
+    for r in rows:
+        first_seen.setdefault(r["sender"], r["timestamp_ms"])
+        for rx in json.loads(r["reactions"]):
+            if rx.get("actor"):
+                first_seen.setdefault(rx["actor"], r["timestamp_ms"])
+    index = {
+        r["id"]: found for r in rows
+        if (found := mentions_in(r["ocr_text"] or "", people, pats, shared, first_seen, r["timestamp_ms"]))
+    }
+    _cache.update(key=key, value=index)
+    return index
+
+
+def ids_about(person: str) -> list[int]:
+    return [i for i, people in mention_index().items() if person in people]
+
+
 # ---------- Stats ----------
 
 def compute() -> dict:
@@ -111,23 +150,13 @@ def compute() -> dict:
     short = short_names(people)
     aliases = parse_aliases(os.environ.get("NAME_ALIASES", ""))
     pats = name_patterns(people, aliases)
-    shared = shared_names(people, aliases)
-    # When each person first showed up (sent a meme or reacted to one).
-    first_seen: dict[str, int] = {}
-    for r in rows:
-        ts = r["timestamp_ms"]
-        first_seen.setdefault(r["sender"], ts)
-        for rx in json.loads(r["reactions"]):
-            if rx.get("actor"):
-                first_seen.setdefault(rx["actor"], ts)
+    index = mention_index()
 
     received = Counter()
-    fans: dict[str, Counter] = defaultdict(Counter)
     emojis = Counter()
     months = Counter()
     by_month_sender: dict[str, Counter] = defaultdict(Counter)
     by_year_sender: dict[int, Counter] = defaultdict(Counter)
-    week_hour = [[0] * 24 for _ in range(7)]
     mentioned = Counter()
     about: dict[str, Counter] = defaultdict(Counter)
 
@@ -138,15 +167,10 @@ def compute() -> dict:
         months[mkey] += 1
         by_month_sender[mkey][s] += 1
         by_year_sender[dt.year][s] += 1
-        week_hour[dt.weekday()][dt.hour] += 1
         for rx in json.loads(r["reactions"]):
             received[s] += 1
             emojis[rx["reaction"]] += 1
-            actor = rx.get("actor", "")
-            if actor:
-                if actor != s:
-                    fans[s][actor] += 1
-        for p in mentions_in(r["ocr_text"] or "", people, pats, shared, first_seen, r["timestamp_ms"]):
+        for p in index.get(r["id"], ()):
             mentioned[p] += 1
             about[s][p] += 1
 
@@ -192,9 +216,4 @@ def compute() -> dict:
         "mentioned": [{"name": p, "count": mentioned[p]} for p, _ in mentioned.most_common()],
         "about": {s: dict(c) for s, c in about.items()},
         "name_words": {p: pats[p] for p in people},
-        "fans": [
-            {"name": p, "fan": fans[p].most_common(1)[0][0], "count": fans[p].most_common(1)[0][1]}
-            for p in people if fans[p]
-        ],
-        "week_hour": week_hour,
     }

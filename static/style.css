@@ -107,6 +107,13 @@ main { max-width: 1400px; margin: 0 auto; padding: 8px 24px 64px; }
   color: var(--accent); font-weight: 600;
 }
 .pill.on .x { display: grid; }
+.chip-label {
+  padding: 7px 34px 7px 14px; border-radius: 999px; white-space: nowrap; max-width: 260px;
+  overflow: hidden; text-overflow: ellipsis;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--accent); font-weight: 600;
+}
 .reset {
   display: inline-flex; align-items: center; gap: 4px;
   padding: 7px 10px; border: 0; border-radius: 999px; background: none;
@@ -193,6 +200,8 @@ dialog#viewer::backdrop { background: rgba(8, 8, 12, .88); backdrop-filter: blur
   }
   .pill.on select { padding-right: 30px; }
   .pill .x { right: 3px; }
+  .chip { grid-column: 1 / -1; justify-self: start; max-width: 100%; }
+  .chip-label { font-size: 14px; max-width: calc(100vw - 32px); }
   .reset { grid-column: 1 / -1; justify-self: end; padding: 2px 6px; font-size: 13px; }
   #count { display: none; }
 }

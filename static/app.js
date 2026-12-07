@@ -1,8 +1,21 @@
 const $ = (s) => document.querySelector(s);
 const PAGE = 60;
 
-const DEFAULTS = { q: "", sender: "", kind: "", year: "", sort: "new" };
+const DEFAULTS = { q: "", sender: "", kind: "", year: "", sort: "new", month: "", about: "" };
 const state = { ...DEFAULTS };
+// Filters can come from the URL (e.g. links from the stats page).
+const initialParams = new URLSearchParams(location.search);
+for (const k of Object.keys(DEFAULTS)) if (initialParams.has(k)) state[k] = initialParams.get(k);
+$("#q").value = state.q;
+
+function pageUrl(extra = {}) {
+  const p = qs({ ...Object.fromEntries(Object.entries(state).filter(([k, v]) => v !== DEFAULTS[k])), ...extra });
+  return p ? `?${p}` : location.pathname;
+}
+const monthLabel = (k) => {
+  const s = new Intl.DateTimeFormat("nb-NO", { month: "long", year: "numeric" }).format(new Date(+k.slice(0, 4), +k.slice(5) - 1, 1));
+  return s[0].toUpperCase() + s.slice(1);
+};
 let items = [];        // loaded items in order
 let total = 0;
 let loading = false;
@@ -39,7 +52,13 @@ let debounce;
 
 // Reflect state in the controls and mark everything that differs from default.
 function syncUI() {
-  for (const pill of document.querySelectorAll(".pill")) {
+  for (const chip of document.querySelectorAll(".chip")) {
+    const key = chip.dataset.key;
+    chip.hidden = !state[key];
+    chip.classList.toggle("on", !!state[key]);
+    if (state[key]) chip.querySelector(".chip-label").textContent = key === "month" ? monthLabel(state[key]) : `Om ${state[key]}`;
+  }
+  for (const pill of document.querySelectorAll(".pill:not(.chip)")) {
     const key = pill.dataset.key;
     pill.querySelector("select").value = state[key];
     pill.classList.toggle("on", state[key] !== DEFAULTS[key]);
@@ -54,6 +73,7 @@ function setFilter(changes) {
   clearTimeout(debounce);
   if ("q" in changes) $("#q").value = changes.q;
   Object.assign(state, changes, { q: $("#q").value.trim() });
+  history.replaceState(null, "", pageUrl());
   syncUI();
   reset();
 }
@@ -64,7 +84,9 @@ $("#q").addEventListener("input", (e) => {
 });
 for (const pill of document.querySelectorAll(".pill")) {
   const key = pill.dataset.key;
-  pill.querySelector("select").addEventListener("change", (e) => setFilter({ [key]: e.target.value }));
+  // Picking a year replaces a month filter, so they never contradict each other.
+  pill.querySelector("select")?.addEventListener("change", (e) =>
+    setFilter(key === "year" ? { year: e.target.value, month: "" } : { [key]: e.target.value }));
   pill.querySelector(".x").addEventListener("click", () => setFilter({ [key]: DEFAULTS[key] }));
 }
 $("#kind").addEventListener("click", (e) => {
@@ -189,7 +211,7 @@ async function openViewer(index, id) {
   if (memeId == null) return;
   const res = await fetch(`/api/memes/${memeId}`);
   if (!res.ok) {
-    history.replaceState(null, "", location.pathname);
+    history.replaceState(null, "", pageUrl());
     return toast("Fant ikke memen", 3000);
   }
   const m = await res.json();
@@ -235,7 +257,7 @@ async function openViewer(index, id) {
   $("#v-prev").hidden = current <= 0;
   $("#v-next").hidden = current < 0 || current >= total - 1;
 
-  history.replaceState(null, "", `?m=${m.id}`);
+  history.replaceState(null, "", pageUrl({ m: m.id }));
   if (!viewer.open) viewer.showModal();
 }
 
@@ -254,7 +276,7 @@ function closeViewer() {
 }
 viewer.addEventListener("close", () => {
   $("#stage").innerHTML = "";
-  history.replaceState(null, "", location.pathname);
+  history.replaceState(null, "", pageUrl());
 });
 $("#v-close").onclick = closeViewer;
 $("#v-prev").onclick = () => step(-1);
@@ -369,10 +391,11 @@ async function pollStatus() {
 /* ---------- Init ---------- */
 
 lastCols = colCount();
-loadMeta();
+loadMeta().then(syncUI);
+syncUI();
 reset();
 fetch("/api/status").then((r) => r.json()).then((s) => {
   if (["uploading", "importing", "processing"].includes(s.state)) pollStatus();
 });
-const deep = new URLSearchParams(location.search).get("m");
+const deep = initialParams.get("m");
 if (deep) openViewer(-1, deep);

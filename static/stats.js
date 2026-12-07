@@ -6,13 +6,14 @@ const nf = new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 1 });
 const monthLong = new Intl.DateTimeFormat("nb-NO", { month: "long", year: "numeric" });
 const monthShort = new Intl.DateTimeFormat("nb-NO", { month: "short" });
 const dateFmt = new Intl.DateTimeFormat("nb-NO", { dateStyle: "medium" });
-const DAYS = ["Man", "Tir", "Ons", "Tor", "Fre", "Lør", "Søn"];
-const DAYS_LONG = ["mandager", "tirsdager", "onsdager", "torsdager", "fredager", "lørdager", "søndager"];
 
 const monthDate = (k) => new Date(+k.slice(0, 4), +k.slice(5) - 1, 1);
 const plural = (n, one, many) => `${nf.format(n)} ${n === 1 ? one : many}`;
 
 let short = {};
+
+// Link into the archive with filters applied.
+const archive = (params) => "/?" + new URLSearchParams(Object.entries(params).filter(([, v]) => v !== "" && v != null));
 
 /* ---------- Building blocks ---------- */
 
@@ -22,15 +23,15 @@ function card(title, body, { sub = "", wide = false, cls = "" } = {}) {
 }
 
 // Horizontal ranked bars. Single series: the title names it, so no legend.
-function bars(rows, { unit = ["meme", "memes"], extra } = {}) {
+function bars(rows, { unit = ["meme", "memes"], extra, href, cls = "" } = {}) {
   const max = Math.max(...rows.map((r) => r.count), 1);
-  return `<ol class="bars">${rows.map((r, i) => `
-    <li data-tip="${esc(r.name)}: ${esc(plural(r.count, ...unit))}${extra ? " · " + esc(extra(r)) : ""}">
+  return `<ol class="bars ${cls}" style="--rows:${Math.ceil(rows.length / 2)}">${rows.map((r, i) => `
+    <li><a href="${href(r)}" data-tip="${esc(r.name)}: ${esc(plural(r.count, ...unit))}${extra ? " · " + esc(extra(r)) : ""}">
       <span class="rank">${i + 1}</span>
       <span class="name">${esc(short[r.name] ?? r.name)}</span>
       <span class="track"><i style="width:${(r.count / max) * 100}%"></i></span>
       <span class="val">${nf.format(r.count)}${extra ? `<small>${esc(extra(r))}</small>` : ""}</span>
-    </li>`).join("")}</ol>`;
+    </a></li>`).join("")}</ol>`;
 }
 
 // Sequential one-hue ramp: share of max -> accent mixed into the surface.
@@ -47,12 +48,13 @@ function kpis(d) {
   const t = d.totals;
   const bm = monthDate(t.best_month.month);
   const tiles = [
-    [nf.format(t.memes), "memes"],
-    [nf.format(t.reactions), "reaksjoner"],
-    [monthLong.format(bm), `travleste måned · ${plural(t.best_month.count, "meme", "memes")}`],
+    [nf.format(t.memes), "memes", "/"],
+    [nf.format(t.reactions), "reaksjoner", archive({ sort: "reactions" })],
+    [monthLong.format(bm), `travleste måned · ${plural(t.best_month.count, "meme", "memes")}`, archive({ month: t.best_month.month })],
     t.top_emoji ? [`${esc(t.top_emoji[0])}`, `mest brukte reaksjon · ${nf.format(t.top_emoji[1])} ganger`] : null,
   ].filter(Boolean);
-  return `<div class="kpis">${tiles.map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("")}</div>`;
+  return `<div class="kpis">${tiles.map(([v, l, href]) =>
+    href ? `<a class="kpi" href="${href}"><b>${v}</b><span>${l}</span></a>` : `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("")}</div>`;
 }
 
 function podium(d) {
@@ -78,8 +80,8 @@ function activity(d) {
     <div class="grid-lines">${ticks.map((v) => `<span style="bottom:${(v / top) * 100}%"><em>${v}</em></span>`).join("")}</div>
     <div class="cols">${d.months.map((m) => {
       const dt = monthDate(m.month);
-      return `<div class="c" data-tip="${esc(monthLong.format(dt))}: ${esc(plural(m.count, "meme", "memes"))}">
-        <i style="height:${(m.count / top) * 100}%"></i></div>`;
+      return `<a class="c" href="${archive({ month: m.month })}" data-tip="${esc(monthLong.format(dt))}: ${esc(plural(m.count, "meme", "memes"))}">
+        <i style="height:${(m.count / top) * 100}%"></i></a>`;
     }).join("")}</div>
     <div class="x">${d.months.map((m, i) => {
       const dt = monthDate(m.month);
@@ -100,8 +102,8 @@ function dominance(d) {
   let max = 1;
   for (const k of months) for (const v of Object.values(d.month_sender[k])) max = Math.max(max, v);
   const winners = `<div class="winners">${d.year_winners.map((w) => `
-    <div class="winner"><span class="yr">${w.year}</span><b>👑 ${esc(short[w.name] ?? w.name)}</b>
-    <span>${w.count} av ${w.total} memes</span></div>`).join("")}</div>`;
+    <a class="winner" href="${archive({ sender: w.name, year: w.year })}"><span class="yr">${w.year}</span><b>👑 ${esc(short[w.name] ?? w.name)}</b>
+    <span>${w.count} av ${w.total} memes</span></a>`).join("")}</div>`;
   const head = months.map((k, i) => {
     const dt = monthDate(k);
     return `<span class="mh">${dt.getMonth() === 0 || i === 0 ? dt.getFullYear() : ""}</span>`;
@@ -109,7 +111,10 @@ function dominance(d) {
   const body = people.map((p) => `<span class="rh">${esc(short[p])}</span>${months.map((k) => {
     const v = d.month_sender[k][p] || 0;
     const leader = v && v === Math.max(...Object.values(d.month_sender[k]));
-    return `<span ${heat(v, max)} data-tip="${esc(short[p])} · ${esc(monthLong.format(monthDate(k)))}: ${esc(plural(v, "meme", "memes"))}">${leader ? "<b></b>" : ""}</span>`;
+    const tipText = `${esc(short[p])} · ${esc(monthLong.format(monthDate(k)))}: ${esc(plural(v, "meme", "memes"))}`;
+    return v
+      ? `<a href="${archive({ sender: p, month: k })}" ${heat(v, max)} data-tip="${tipText}">${leader ? "<b></b>" : ""}</a>`
+      : `<span data-tip="${tipText}"></span>`;
   }).join("")}`).join("");
   return winners + `<div class="scroll"><div class="heatmap months" style="--cols:${months.length}">
       <span></span>${head}${body}</div></div>
@@ -130,38 +135,15 @@ function matrix(d) {
       const v = row[s] || 0;
       const self = m === s;
       const h = heat(v, max).replace('class="', `class="${self ? "diag " : ""}`);
-      return `<span ${h || (self ? 'class="diag"' : "")} data-tip="${esc(short[m])} → ${esc(self ? "seg selv" : short[s])}: ${esc(plural(v, "meme", "memes"))}">
-        <em class="${v === best && v ? "best" : ""}">${v || ""}</em></span>`;
+      const tipText = `${esc(short[m])} → ${esc(self ? "seg selv" : short[s])}: ${esc(plural(v, "meme", "memes"))}`;
+      return v
+        ? `<a href="${archive({ sender: m, about: s })}" ${h} data-tip="${tipText}"><em class="${v === best ? "best" : ""}">${v}</em></a>`
+        : `<span ${self ? 'class="diag"' : ""} data-tip="${tipText}"></span>`;
     }).join("")}`;
   }).join("");
   return `<div class="scroll"><div class="heatmap matrix" style="--cols:${subjects.length}">
     <span class="corner">laget av ↓ &nbsp; om →</span>${head}${body}</div></div>
     <p class="note"><span class="legend-diag"></span>memes om seg selv</p>`;
-}
-
-function fans(d) {
-  return `<ul class="fans">${d.fans.map((f) => `
-    <li><span class="who">${esc(short[f.name])}</span>
-    <span class="arrow">❤️ fra</span>
-    <b>${esc(short[f.fan])}</b>
-    <span class="n">${plural(f.count, "reaksjon", "reaksjoner")}</span></li>`).join("")}</ul>`;
-}
-
-function weekHour(d) {
-  const wh = d.week_hour;
-  const max = Math.max(...wh.flat(), 1);
-  let best = [0, 0];
-  wh.forEach((row, di) => row.forEach((v, h) => { if (v > wh[best[0]][best[1]]) best = [di, h]; }));
-  const head = Array.from({ length: 24 }, (_, h) => `<span class="mh">${h % 3 === 0 ? String(h).padStart(2, "0") : ""}</span>`).join("");
-  const body = wh.map((row, di) => `<span class="rh">${DAYS[di]}</span>${row.map((v, h) =>
-    `<span ${heat(v, max)} data-tip="${DAYS_LONG[di]} kl. ${String(h).padStart(2, "0")}–${String((h + 1) % 24).padStart(2, "0")}: ${esc(plural(v, "meme", "memes"))}"></span>`
-  ).join("")}`).join("");
-  const hourCounts = Array.from({ length: 24 }, (_, h) => wh.reduce((a, r) => a + r[h], 0));
-  const peakHour = hourCounts.indexOf(Math.max(...hourCounts));
-  const dayCounts = wh.map((r) => r.reduce((a, b) => a + b, 0));
-  const peakDay = dayCounts.indexOf(Math.max(...dayCounts));
-  return `<div class="scroll"><div class="heatmap week" style="--cols:24"><span></span>${head}${body}</div></div>
-    <p class="note">Mest meming på <b>${DAYS_LONG[peakDay]}</b> og rundt <b>kl. ${String(peakHour).padStart(2, "0")}</b>.</p>`;
 }
 
 /* ---------- Render ---------- */
@@ -177,21 +159,19 @@ async function render() {
   root.innerHTML = [
     kpis(d),
     `<div class="row">`,
-    card("Flest memes laget", bars(d.made)),
+    card("Flest memes laget", bars(d.made, { href: (r) => archive({ sender: r.name }) })),
     card("Flest reaksjoner fått", bars(d.received, {
       unit: ["reaksjon", "reaksjoner"],
       extra: (r) => `${nf.format(r.avg)} per meme`,
+      href: (r) => archive({ sender: r.name, sort: "reactions" }),
     })),
     `</div>`,
     card("Mest populære memes", podium(d), { wide: true }),
     card("Aktivitet over tid", activity(d), { wide: true, sub: "Memes per måned" }),
     card("Hvem dominerte når", dominance(d), { wide: true, sub: "Årets memer, og memes per person per måned" }),
-    `<div class="row">`,
-    card("Hvem lages det memes om", bars(d.mentioned), { sub: "Memes der navnet står i teksten" }),
-    card("Største fan", fans(d), { sub: "Hvem som reagerer mest på hver persons memes" }),
-    `</div>`,
+    card("Hvem lages det memes om", bars(d.mentioned, { href: (r) => archive({ about: r.name }), cls: "two-col" }),
+      { wide: true, sub: "Memes der navnet står i teksten. Trykk for å se dem." }),
     card("Hvem lager memes om hvem", matrix(d), { wide: true, sub: "Antall memes hver person har laget der en annen er nevnt. Uthevet tall er favorittofferet." }),
-    card("Når postes det", weekHour(d), { wide: true, sub: "Ukedag og klokkeslett" }),
   ].join("");
 }
 

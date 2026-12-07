@@ -1,6 +1,8 @@
 import html
 import json
 import os
+import re
+from datetime import datetime
 import logging
 import uuid
 from contextlib import asynccontextmanager
@@ -84,6 +86,8 @@ def list_memes(
     sender: str = "",
     kind: str = "",
     year: int | None = None,
+    month: str = "",
+    about: str = "",
     sort: str = "new",
     offset: int = Query(0, ge=0),
     limit: int = Query(60, ge=1, le=200),
@@ -101,6 +105,16 @@ def list_memes(
     if year:
         where.append("year = ?")
         args.append(year)
+    if m := re.fullmatch(r"(\d{4})-(\d{2})", month):
+        y, mo = int(m[1]), int(m[2])
+        if 1 <= mo <= 12:
+            start = datetime(y, mo, 1, tzinfo=importer.TZ)
+            end = datetime(y + mo // 12, mo % 12 + 1, 1, tzinfo=importer.TZ)
+            where.append("timestamp_ms >= ? AND timestamp_ms < ?")
+            args += [int(start.timestamp() * 1000), int(end.timestamp() * 1000)]
+    if about:
+        ids = stats.ids_about(about)
+        where.append(f"id IN ({','.join(map(str, ids)) or 'NULL'})")
     w = " AND ".join(where)
     order = SORTS.get(sort, SORTS["new"])
     with _conn() as conn:
