@@ -34,7 +34,7 @@ Data i `./data` beholdes.
 Veiledningen finnes også i appen, bak opplastingsknappen.
 
 1. Gå til [Meta Kontosenter → Last ned informasjonen din](https://accountscenter.facebook.com/info_and_permissions/dyi/).
-2. Velg *Noe av informasjonen* og huk av kun **Meldinger**. Velg format **JSON** og mediekvalitet **Høy**.
+2. Velg *Noe av informasjonen* og huk av kun **Meldinger**. Velg format **JSON** og mediekvalitet **Middels**. Det holder godt for memes, gir mindre filer og fungerer fint med OCR. Bruk samme kvalitet hver gang: memes som alt finnes i arkivet hoppes over og blir ikke byttet ut med en versjon i høyere kvalitet.
 3. Når eksporten er klar, last den ned og pakk den ut.
 4. Finn mappa `bedememes_…` under `your_facebook_activity/messages/inbox`.
 5. Zip den mappa og last den opp i appen.
