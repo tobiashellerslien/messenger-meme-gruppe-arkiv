@@ -36,6 +36,19 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None)
 
 
+@app.middleware("http")
+async def cache_headers(request: Request, call_next):
+    resp = await call_next(request)
+    path = request.url.path
+    if path.startswith(("/media/", "/thumbs/")):
+        # Files are named by Meta's unique id and never change.
+        resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    else:
+        # App files and API: always revalidate so updates show up immediately.
+        resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 def _conn():
     conn = db.connect()
     conn.create_function("plower", 1, lambda s: (s or "").lower(), deterministic=True)

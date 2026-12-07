@@ -316,12 +316,30 @@ function toast(msg, ms = 0, progress = null) {
 
 /* ---------- Upload ---------- */
 
-$("#upload-btn").onclick = () => $("#file-input").click();
+const uploadDialog = $("#upload-dialog");
+$("#upload-btn").onclick = () => uploadDialog.showModal();
+$("#u-close").onclick = () => uploadDialog.close();
+uploadDialog.addEventListener("click", (e) => { if (e.target === uploadDialog) uploadDialog.close(); });
 $("#file-input").onchange = (e) => {
   const file = e.target.files[0];
   e.target.value = "";
-  if (file) upload(file);
+  if (file) startUpload(file);
 };
+const drop = $("#drop");
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", (e) => {
+  e.preventDefault();
+  drop.classList.remove("over");
+  const file = e.dataTransfer.files[0];
+  if (file) startUpload(file);
+});
+
+function startUpload(file) {
+  if (!/\.zip$/i.test(file.name)) return toast("Velg en .zip-fil", 3000);
+  uploadDialog.close();
+  upload(file);
+}
 
 function upload(file) {
   const xhr = new XMLHttpRequest();

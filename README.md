@@ -29,13 +29,17 @@ git pull && docker compose up -d --build
 
 Data i `./data` beholdes.
 
-## Eksportere fra Messenger
+## Laste opp ny eksport
 
-1. Gå til Facebook → Innstillinger → *Din informasjon* → *Last ned informasjonen din*.
-2. Velg bare **Meldinger**, format **JSON** og **høy** mediekvalitet.
-3. Last ned zip-filen og last den opp i appen.
+Veiledningen finnes også i appen, bak opplastingsknappen.
 
-Appen finner `message_*.json` i zip-en uansett mappestruktur. Hvis eksporten inneholder flere chatter, brukes den med «bedememes» i navnet (se `THREAD_MATCH`). Bare meldinger med bilde, GIF eller video lagres. Zip-filen slettes etter import.
+1. Gå til [Meta Kontosenter → Last ned informasjonen din](https://accountscenter.facebook.com/info_and_permissions/dyi/).
+2. Velg *Noe av informasjonen* og huk av kun **Meldinger**. Velg format **JSON** og mediekvalitet **Høy**.
+3. Når eksporten er klar, last den ned og pakk den ut.
+4. Finn mappa `bedememes_…` under `your_facebook_activity/messages/inbox`.
+5. Zip den mappa og last den opp i appen.
+
+Appen godtar også hele eksport-zip-en uendret. Den finner `message_*.json` uansett mappestruktur, og hvis zip-en har flere chatter brukes den med «bedememes» i navnet (se `THREAD_MATCH`). Bare meldinger med bilde, GIF eller video lagres. Zip-filen og midlertidige filer slettes etter import.
 
 ## Innstillinger
 
