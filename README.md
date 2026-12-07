@@ -30,6 +30,16 @@ git pull && docker compose up -d --build
 
 Data i `./data` beholdes.
 
+### Automatisk oppdatering
+
+`scripts/auto-update.sh` sjekker GitHub og bygger og starter containeren på nytt når det finnes nye commits. Hvis en import pågår, venter den til neste runde. Legg den i cron (`crontab -e`) for å sjekke hvert 5. minutt:
+
+```sh
+*/5 * * * * /sti/til/messenger-meme-gruppe-arkiv/scripts/auto-update.sh >> /sti/til/messenger-meme-gruppe-arkiv/auto-update.log 2>&1
+```
+
+Brukeren må kunne kjøre `docker` uten sudo, altså være med i `docker`-gruppa.
+
 ## Laste opp ny eksport
 
 Veiledningen finnes også i appen, bak opplastingsknappen.
