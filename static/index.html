@@ -26,12 +26,6 @@
     </div>
 
     <div class="filters">
-      <div class="seg" id="kind">
-        <button data-v="" class="on">Alle</button>
-        <button data-v="image">Bilder</button>
-        <button data-v="gif">GIF</button>
-        <button data-v="video">Video</button>
-      </div>
       <div class="pill" data-key="sender">
         <select id="sender" aria-label="Person"><option value="">Alle personer</option></select>
         <button class="x" aria-label="Fjern personfilter"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -39,6 +33,15 @@
       <div class="pill" data-key="year">
         <select id="year" aria-label="År"><option value="">Alle år</option></select>
         <button class="x" aria-label="Fjern årsfilter"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="pill" data-key="kind">
+        <select id="kind" aria-label="Type">
+          <option value="">Alle typer</option>
+          <option value="image">Bilder</option>
+          <option value="gif">GIF</option>
+          <option value="video">Video</option>
+        </select>
+        <button class="x" aria-label="Fjern typefilter"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </div>
       <div class="pill" data-key="sort">
         <select id="sort" aria-label="Sortering">

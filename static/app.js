@@ -63,7 +63,6 @@ function syncUI() {
     pill.querySelector("select").value = state[key];
     pill.classList.toggle("on", state[key] !== DEFAULTS[key]);
   }
-  for (const b of $("#kind").children) b.classList.toggle("on", b.dataset.v === state.kind);
   $("#reset").hidden = Object.keys(DEFAULTS).every((k) => state[k] === DEFAULTS[k]);
 }
 
@@ -89,10 +88,6 @@ for (const pill of document.querySelectorAll(".pill")) {
     setFilter(key === "year" ? { year: e.target.value, month: "" } : { [key]: e.target.value }));
   pill.querySelector(".x").addEventListener("click", () => setFilter({ [key]: DEFAULTS[key] }));
 }
-$("#kind").addEventListener("click", (e) => {
-  const b = e.target.closest("button");
-  if (b) setFilter({ kind: b.dataset.v });
-});
 $("#reset").addEventListener("click", () => setFilter({ ...DEFAULTS }));
 
 /* ---------- Grid (masonry) ---------- */

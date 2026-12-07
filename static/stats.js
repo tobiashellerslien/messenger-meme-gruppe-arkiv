@@ -17,9 +17,11 @@ const archive = (params) => "/?" + new URLSearchParams(Object.entries(params).fi
 
 /* ---------- Building blocks ---------- */
 
-function card(title, body, { sub = "", wide = false, cls = "" } = {}) {
+const APPROX = "Omtrentlig: telles ut fra navn som OCR-en fant i teksten. Navn i bildet uten tekst, feillest tekst eller kallenavn som ikke er lagt inn, kommer ikke med.";
+
+function card(title, body, { sub = "", wide = false, cls = "", approx = false } = {}) {
   return `<section class="card ${wide ? "wide" : ""} ${cls}">
-    <h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ""}${body}</section>`;
+    <h2>${title}${approx ? ` <span class="approx" data-tip="${APPROX}">omtrentlig</span>` : ""}</h2>${sub ? `<p class="sub">${sub}</p>` : ""}${body}</section>`;
 }
 
 // Horizontal ranked bars. Single series: the title names it, so no legend.
@@ -170,8 +172,8 @@ async function render() {
     card("Aktivitet over tid", activity(d), { wide: true, sub: "Memes per måned" }),
     card("Hvem dominerte når", dominance(d), { wide: true, sub: "Årets memer, og memes per person per måned" }),
     card("Hvem lages det memes om", bars(d.mentioned, { href: (r) => archive({ about: r.name }), cls: "two-col" }),
-      { wide: true, sub: "Memes der navnet står i teksten. Trykk for å se dem." }),
-    card("Hvem lager memes om hvem", matrix(d), { wide: true, sub: "Antall memes hver person har laget der en annen er nevnt. Uthevet tall er favorittofferet." }),
+      { wide: true, approx: true, sub: "Memes der navnet står i teksten. Trykk for å se dem." }),
+    card("Hvem lager memes om hvem", matrix(d), { wide: true, approx: true, sub: "Antall memes hver person har laget der en annen er nevnt. Uthevet tall er favorittofferet." }),
   ].join("");
 }
 

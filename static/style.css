@@ -80,9 +80,6 @@ main { max-width: 1400px; margin: 0 auto; padding: 8px 24px 64px; }
 
 /* Filters */
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 20px; }
-.seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; }
-.seg button { border: 0; background: none; padding: 5px 14px; border-radius: 999px; cursor: pointer; color: var(--muted); }
-.seg button.on { background: var(--text); color: var(--bg); }
 .pill { position: relative; display: inline-flex; min-width: 0; }
 .pill select {
   appearance: none; cursor: pointer; max-width: 220px; min-width: 0;
@@ -191,9 +188,7 @@ dialog#viewer::backdrop { background: rgba(8, 8, 12, .88); backdrop-filter: blur
   .nav { display: none; } /* swipe instead */
   .actions { grid-template-columns: repeat(2, 1fr); }
   .btn { padding: 10px 6px; white-space: nowrap; font-size: 14px; }
-  .filters { display: grid; grid-template-columns: 1.5fr .9fr 1fr; gap: 8px; margin: 12px 0 16px; }
-  .seg { grid-column: 1 / -1; }
-  .seg button { flex: 1; }
+  .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 16px; }
   .pill select {
     width: 100%; max-width: none; padding: 7px 24px 7px 12px;
     background-position: right 8px center; font-size: 14px;
