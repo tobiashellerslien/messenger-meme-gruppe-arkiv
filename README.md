@@ -45,12 +45,21 @@ Brukeren må kunne kjøre `docker` uten sudo, altså være med i `docker`-gruppa
 Veiledningen finnes også i appen, bak opplastingsknappen.
 
 1. Gå til [Meta Kontosenter → Last ned informasjonen din](https://accountscenter.facebook.com/info_and_permissions/dyi/).
-2. Velg *Noe av informasjonen* og huk av kun **Meldinger**. Velg format **JSON** og mediekvalitet **Middels**. Det holder godt for memes, gir mindre filer og fungerer fint med OCR. Bruk samme kvalitet hver gang: memes som alt finnes i arkivet hoppes over og blir ikke byttet ut med en versjon i høyere kvalitet.
-3. Når eksporten er klar, last den ned og pakk den ut.
-4. Finn mappa til gruppechatten under `your_facebook_activity/messages/inbox`. Den heter noe som `gruppenavn_1234…`.
-5. Zip den mappa og last den opp i appen.
+2. Velg *Noe av informasjonen* og huk av kun **Meldinger**.
+3. Velg datoperiode, format **JSON** og mediekvalitet **Middels**.
+   - **Datoperiode:** Det holder å ta med perioden siden forrige opplasting. Dialogen i appen viser datoen for nyeste meme og foreslår en periode. Reaksjoner oppdateres bare på memes som er med i eksporten.
+   - **Mediekvalitet:** Middels holder godt for memes, gir mindre filer og fungerer fint med OCR. Bruk samme kvalitet hver gang. Memes som alt finnes i arkivet, hoppes over og byttes ikke ut med en versjon i høyere kvalitet.
+4. Når eksporten er klar, laster du ned zip-fila og laster den opp i appen som den er. Er eksporten delt i flere zip-filer, velger du alle samtidig.
 
-Appen godtar også hele eksport-zip-en uendret. Den finner `message_*.json` uansett mappestruktur, Hvis zip-en inneholder flere chatter, må du enten zippe bare gruppemappa eller sette `THREAD_MATCH`. Bare meldinger med bilde, GIF eller video lagres. Zip-filen og midlertidige filer slettes etter import.
+Appen finner meme-gruppa i eksporten selv:
+
+- Er `GROUP_NAME` satt, brukes chatten med det navnet.
+- Uten `GROUP_NAME` velges chatten som har memes som alt ligger i arkivet. Er det bare én chat i zip-en, brukes den.
+- Etter første import husker appen chattens id, så den blir funnet selv om gruppa får nytt navn.
+
+**Personvern:** En full eksport inneholder alle chattene dine, også private meldinger. Bare bilder, GIF-er og videoer fra meme-gruppa, med avsender, tidspunkt og reaksjoner, blir lagret. Resten blir ikke pakket ut. Zip-filene slettes så snart memene er hentet ut, før tekstskanningen starter. De slettes også hvis importen feiler eller opplastingen avbrytes. Blir containeren stoppet midt i, ryddes `data/tmp` ved neste oppstart.
+
+Det går fortsatt an å zippe og laste opp bare mappa til gruppechatten, slik som før.
 
 ## Innstillinger
 
@@ -58,6 +67,7 @@ Lag en `.env`-fil ved siden av `docker-compose.yml`. Den ligger ikke i git, så 
 
 ```sh
 APP_TITLE=Bedememes-arkiv
+GROUP_NAME=Bedememes
 ```
 
 Kjør deretter `docker compose up -d` på nytt.
@@ -66,7 +76,7 @@ Kjør deretter `docker compose up -d` på nytt.
 |----------------|--------------|-------------------------------------------------------------------|
 | `APP_TITLE`    | `Meme-arkiv` | Tittel øverst på siden og i fanen                                 |
 | `PORT`         | `8080`       | Port på serveren                                                  |
-| `THREAD_MATCH` | (tom)        | Del av chatnavnet som skal importeres, hvis zip-en har flere chatter |
+| `GROUP_NAME`   | (tom)        | Navnet på meme-gruppa i Messenger, brukes for å finne den i eksporten |
 | `NAME_ALIASES` | (tom)        | Kallenavn for statistikken, se under                              |
 | `OCR_WORKERS`  | maks 4       | Antall parallelle OCR-jobber                                      |
 | `OCR_LANG`     | `nor+eng`    | Tesseract-språk                                                   |

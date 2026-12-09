@@ -28,6 +28,10 @@ CREATE TABLE IF NOT EXISTS memes (
 CREATE INDEX IF NOT EXISTS idx_memes_ts ON memes(timestamp_ms);
 CREATE INDEX IF NOT EXISTS idx_memes_sender ON memes(sender);
 CREATE INDEX IF NOT EXISTS idx_memes_pending ON memes(ocr_done);
+CREATE TABLE IF NOT EXISTS settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 """
 
 
@@ -44,3 +48,13 @@ def init() -> None:
         d.mkdir(parents=True, exist_ok=True)
     with connect() as conn:
         conn.executescript(SCHEMA)
+
+
+def get_setting(conn: sqlite3.Connection, key: str, default: str = "") -> str:
+    row = conn.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+    return row[0] if row else default
+
+
+def set_setting(conn: sqlite3.Connection, key: str, value: str) -> None:
+    conn.execute("INSERT INTO settings (key, value) VALUES (?, ?) "
+                 "ON CONFLICT(key) DO UPDATE SET value = excluded.value", (key, value))

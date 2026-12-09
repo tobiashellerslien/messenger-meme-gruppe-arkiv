@@ -232,5 +232,8 @@ dialog#upload-dialog::backdrop { background: rgba(8, 8, 12, .6); backdrop-filter
 }
 .drop:hover, .drop.over { border-color: var(--accent); color: var(--text); }
 .drop svg { width: 28px; height: 28px; }
+.u-note { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
+.u-note b { color: var(--text); font-weight: 600; }
+#u-group:not([hidden]) + .u-group-fallback { display: none; }
 .hint { margin: 12px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
 .ocr:focus { outline: none; }

@@ -38,6 +38,23 @@ async function loadMeta() {
   const meta = await (await fetch("/api/meta")).json();
   fillSelect($("#sender"), meta.senders, "Alle personer");
   fillSelect($("#year"), meta.years, "Alle år");
+  uploadInfo(meta);
+}
+
+// Tell the uploader which group is imported and how far back to export.
+function uploadInfo(meta) {
+  const g = $("#u-group");
+  g.hidden = !meta.group;
+  if (meta.group) $("#u-group-name").textContent = meta.group;
+  const l = $("#u-latest");
+  l.hidden = !meta.latest;
+  if (meta.latest) {
+    const d = new Date(meta.latest);
+    $("#u-latest-date").textContent = d.toLocaleDateString("nb-NO", { day: "numeric", month: "long", year: "numeric" });
+    const days = Math.floor((Date.now() - meta.latest) / 864e5);
+    $("#u-latest-range").textContent =
+      days < 7 ? "Siste uke" : days < 28 ? "Siste måned" : "Egendefinert, fra den datoen";
+  }
 }
 
 function fillSelect(sel, values, label) {
@@ -315,9 +332,9 @@ $("#upload-btn").onclick = () => uploadDialog.showModal();
 $("#u-close").onclick = () => uploadDialog.close();
 uploadDialog.addEventListener("click", (e) => { if (e.target === uploadDialog) uploadDialog.close(); });
 $("#file-input").onchange = (e) => {
-  const file = e.target.files[0];
+  const files = [...e.target.files];
   e.target.value = "";
-  if (file) startUpload(file);
+  if (files.length) startUpload(files);
 };
 const drop = $("#drop");
 drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
@@ -325,20 +342,22 @@ drop.addEventListener("dragleave", () => drop.classList.remove("over"));
 drop.addEventListener("drop", (e) => {
   e.preventDefault();
   drop.classList.remove("over");
-  const file = e.dataTransfer.files[0];
-  if (file) startUpload(file);
+  const files = [...e.dataTransfer.files];
+  if (files.length) startUpload(files);
 });
 
-function startUpload(file) {
-  if (!/\.zip$/i.test(file.name)) return toast("Velg en .zip-fil", 3000);
+function startUpload(files) {
+  if (files.some((f) => !/\.zip$/i.test(f.name))) return toast("Velg bare .zip-filer", 3000);
   uploadDialog.close();
-  upload(file);
+  upload(files);
 }
 
-function upload(file) {
+// All parts of a split export go in one request, back to back. The Blob is
+// lazy, so the files are streamed from disk and never loaded into memory.
+function upload(files) {
   const xhr = new XMLHttpRequest();
-  xhr.open("POST", "/api/upload");
-  xhr.setRequestHeader("Content-Type", "application/zip");
+  xhr.open("POST", "/api/upload?sizes=" + files.map((f) => f.size).join(","));
+  xhr.setRequestHeader("Content-Type", "application/octet-stream");
   xhr.upload.onprogress = (e) => {
     if (e.lengthComputable) toast(`Laster opp … ${Math.round((e.loaded / e.total) * 100)} %`, 0, e.loaded / e.total);
   };
@@ -350,7 +369,7 @@ function upload(file) {
   };
   xhr.onerror = () => toast("Opplasting feilet", 5000);
   toast("Laster opp …", 0, 0);
-  xhr.send(file);
+  xhr.send(new Blob(files));
 }
 
 let polling = false;

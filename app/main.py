@@ -141,7 +141,8 @@ def meta():
             "SELECT sender FROM memes WHERE ocr_done > 0 GROUP BY sender ORDER BY COUNT(*) DESC")]
         years = [r[0] for r in conn.execute(
             "SELECT DISTINCT year FROM memes WHERE ocr_done > 0 ORDER BY year DESC")]
-    return {"senders": senders, "years": years}
+        latest = conn.execute("SELECT MAX(timestamp_ms) FROM memes").fetchone()[0]
+    return {"senders": senders, "years": years, "latest": latest, "group": importer.GROUP_NAME}
 
 
 @app.get("/api/status")
@@ -150,21 +151,48 @@ def get_status():
 
 
 @app.post("/api/upload", status_code=202)
-async def upload(request: Request):
+async def upload(request: Request, sizes: str = ""):
+    """Body: one or more zip files back to back; `sizes` gives each file's length.
+    A Meta export can be split into several zips, and they are uploaded together."""
+    try:
+        lengths = [int(x) for x in sizes.split(",")] if sizes else []
+    except ValueError:
+        raise HTTPException(400, "Ugyldig opplasting.")
+    if len(lengths) > 50 or any(n <= 0 for n in lengths):
+        raise HTTPException(400, "Ugyldig opplasting.")
     if not importer.try_start():
         raise HTTPException(409, "En import pågår allerede.")
-    path = db.TMP_DIR / f"upload-{uuid.uuid4().hex}.zip"
+    batch = uuid.uuid4().hex
+    paths: list[Path] = []
     try:
         importer.set_status(state="uploading")
-        with open(path, "wb") as f:
-            async for chunk in request.stream():
-                f.write(chunk)
-    except BaseException:
-        path.unlink(missing_ok=True)
+        it = request.stream()
+        buf = b""
+        for i, n in enumerate(lengths or [None]):
+            path = db.TMP_DIR / f"upload-{batch}-{i}.zip"
+            paths.append(path)
+            with open(path, "wb") as f:
+                left = n
+                while left is None or left > 0:
+                    if not buf:
+                        try:
+                            buf = await it.__anext__()
+                        except StopAsyncIteration:
+                            break
+                    take = buf if left is None else buf[:left]
+                    f.write(take)
+                    buf = buf[len(take):]
+                    if left is not None:
+                        left -= len(take)
+                if left:
+                    raise HTTPException(400, "Opplastingen ble avbrutt.")
+    except BaseException as e:
+        for path in paths:
+            path.unlink(missing_ok=True)
         importer.set_status(state="error", message="Opplastingen ble avbrutt.")
         importer._lock.release()
-        raise
-    importer.start_thread(importer.run_import, path)
+        raise e
+    importer.start_thread(importer.run_import, paths)
     return {"ok": True}
 
 

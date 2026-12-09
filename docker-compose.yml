@@ -8,7 +8,7 @@ services:
       - ./data:/data
     environment:
       APP_TITLE: ${APP_TITLE:-Meme-arkiv}
-      THREAD_MATCH: ${THREAD_MATCH:-}
+      GROUP_NAME: ${GROUP_NAME:-}
       NAME_ALIASES: ${NAME_ALIASES:-}
       OCR_WORKERS: ${OCR_WORKERS:-}
       OCR_LANG: ${OCR_LANG:-}
