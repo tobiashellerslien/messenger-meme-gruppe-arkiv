@@ -45,11 +45,13 @@ Brukeren må kunne kjøre `docker` uten sudo, altså være med i `docker`-gruppa
 Veiledningen finnes også i appen, bak opplastingsknappen.
 
 1. Gå til [Meta Kontosenter → Last ned informasjonen din](https://accountscenter.facebook.com/info_and_permissions/dyi/).
-2. Velg *Noe av informasjonen* og huk av kun **Meldinger**.
-3. Velg datoperiode, format **JSON** og mediekvalitet **Middels**.
-   - **Datoperiode:** Det holder å ta med perioden siden forrige opplasting. Dialogen i appen viser datoen for nyeste meme og foreslår en periode. Reaksjoner oppdateres bare på memes som er med i eksporten.
-   - **Mediekvalitet:** Middels holder godt for memes, gir mindre filer og fungerer fint med OCR. Bruk samme kvalitet hver gang. Memes som alt finnes i arkivet, hoppes over og byttes ikke ut med en versjon i høyere kvalitet.
-4. Når eksporten er klar, laster du ned zip-fila og laster den opp i appen som den er. Er eksporten delt i flere zip-filer, velger du alle samtidig.
+2. Trykk **Opprett eksport** og velg Facebook-kontoen din fra lista.
+3. Velg **Eksporter til enhet**.
+4. Under **Tilpass informasjon**: fjern alle avhukingene og huk av kun **Meldinger**.
+5. Velg datoperiode. Det holder å ta med perioden siden forrige opplasting. Dialogen i appen viser datoen for nyeste meme og foreslår en periode. Reaksjoner oppdateres bare på memes som er med i eksporten.
+6. Velg format **JSON** og mediekvalitet **Middels**. Middels holder godt for memes, gir mindre filer og fungerer fint med OCR. Bruk samme kvalitet hver gang. Memes som alt finnes i arkivet, hoppes over og byttes ikke ut med en versjon i høyere kvalitet.
+7. Trykk **Start eksport**. Når eksporten er klar (du får varsel), laster du ned zip-fila.
+8. Last opp zip-fila i appen som den er. Er eksporten delt i flere zip-filer, velger du alle samtidig.
 
 Appen finner meme-gruppa i eksporten selv:
 
